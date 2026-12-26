@@ -16,6 +16,13 @@ final class Cut {
     }
 
     final List<Clip> clips = new ArrayList<>();
+    record Caption(String source, long start, long end, String text) {}
+    final List<Caption> captions = new ArrayList<>();
+    String title = "", image = "", music = "", voice = "", filter = "natural";
+    String inset = "";
+    int height, musicLevel = 30, voiceLevel = 100, originalLevel = 100;
+    int zoomStart = 100, zoomEnd = 100, fadeMs;
+    float speed = 1f;
     int selected;
     boolean muted;
 
@@ -24,7 +31,43 @@ final class Cut {
         result.clips.addAll(clips);
         result.selected = selected;
         result.muted = muted;
+        result.captions.addAll(captions);
+        result.title = title;
+        result.image = image;
+        result.inset = inset;
+        result.music = music;
+        result.voice = voice;
+        result.filter = filter;
+        result.height = height;
+        result.musicLevel = musicLevel;
+        result.voiceLevel = voiceLevel;
+        result.originalLevel = originalLevel;
+        result.zoomStart = zoomStart;
+        result.zoomEnd = zoomEnd;
+        result.fadeMs = fadeMs;
+        result.speed = speed;
         return result;
+    }
+
+    long duration() {
+        long total = 0;
+        for (Clip clip : clips) total += clip.duration();
+        return Math.round(total / (double) speed);
+    }
+
+    String captionAt(long outputMs) {
+        long time = Math.round(outputMs * (double) speed);
+        for (Clip clip : clips) {
+            if (time < clip.duration()) {
+                long sourceTime = time + clip.start();
+                for (Caption cue : captions) {
+                    if (cue.source.equals(clip.uri()) && cue.start <= sourceTime && cue.end > sourceTime) return cue.text;
+                }
+                return "";
+            }
+            time -= clip.duration();
+        }
+        return "";
     }
 
     private static final String TIME = "(\\d+(?:\\.\\d{1,3})?)(?:\\s*(?:s|seconds?))?";
@@ -42,7 +85,9 @@ final class Cut {
                 + "duplicate, earlier, later, delete, reverse order, mute, unmute. A and B are seconds relative "
                 + "to the current trimmed clip, 3 decimals max. Leave at least 0.1s per clip. After a split "
                 + "or duplicate the second part is selected. Indices change after each operation. Mute applies "
-                + "to the entire sequence. At most 64 commands. If impossible, explain why instead. Request: " + prompt;
+                + "to the entire sequence. Other global commands: speed 0.5/1/1.5/2 (choose one), filter natural/mono/invert, "
+                + "fade 0/250/500/1000 (milliseconds), title TEXT, clear title, zoom START END (each integer 100-200 percent). "
+                + "Current speed " + speed + ", filter " + filter + ". At most 64 commands. If impossible, explain why instead. Request: " + prompt;
     }
 
     Cut apply(String input, long position) {
@@ -60,6 +105,16 @@ final class Cut {
         if (clips.isEmpty()) throw new IllegalArgumentException("Add a video first");
         Clip clip = clips.get(selected);
         String command = input.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        if (command.matches("speed (0\\.5|1|1\\.5|2)")) { speed = Float.parseFloat(command.substring(6)); return; }
+        if (command.matches("filter (natural|mono|invert)")) { filter = command.substring(7); return; }
+        if (command.matches("fade (0|250|500|1000)")) { fadeMs = Integer.parseInt(command.substring(5)); return; }
+        if (command.matches("zoom (1[0-9]{2}|200) (1[0-9]{2}|200)")) {
+            zoomStart = Integer.parseInt(command.substring(5, 8));
+            zoomEnd = Integer.parseInt(command.substring(9));
+            return;
+        }
+        if (command.equals("clear title")) { title = ""; return; }
+        if (command.startsWith("title ") && input.trim().length() <= 126) { title = input.trim().substring(6).trim(); return; }
         if (command.matches("select [0-9]{1,8}")) {
             int index = Integer.parseInt(command.substring(7)) - 1;
             if (index < 0 || index >= clips.size()) throw new IllegalArgumentException("Clip not found");

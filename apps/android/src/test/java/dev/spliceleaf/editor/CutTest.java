@@ -49,4 +49,31 @@ public class CutTest {
         assertEquals(6000, cut.clips.get(0).duration());
         assertFalse(cut.muted);
     }
+
+    @Test public void captionsFollowSourceThroughCutsAndSpeedChanges() {
+        cut.captions.add(new Cut.Caption("uri", 2600, 3100, "hello"));
+        Cut result = cut.apply("split at 2; earlier; speed 2", 0);
+        assertEquals(3000, result.duration());
+        assertEquals("", result.captionAt(49));
+        assertEquals("hello", result.captionAt(50));
+        assertEquals("", result.captionAt(300));
+        assertEquals("", result.captionAt(2000));
+        result.captions.clear();
+        assertEquals(1, cut.captions.size());
+    }
+
+    @Test public void effectCommandsPreserveSnapshotAndCapitalization() {
+        cut.music = "content://private";
+        Cut result = cut.apply("title My Story; filter mono; fade 500; zoom 110 180; speed 0.5", 0);
+        assertEquals("My Story", result.title);
+        assertEquals(12000, result.duration());
+        assertEquals(110, result.zoomStart);
+        assertEquals(180, result.zoomEnd);
+        assertEquals(500, result.fadeMs);
+        assertEquals("mono", result.filter);
+        assertEquals("natural", cut.filter);
+        assertFalse(result.request("go").contains("private"));
+        assertThrows(IllegalArgumentException.class, () -> result.apply("zoom 50 200", 0));
+        assertThrows(IllegalArgumentException.class, () -> result.apply("speed 0", 0));
+    }
 }
