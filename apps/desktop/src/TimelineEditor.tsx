@@ -151,6 +151,13 @@ function Inspector({
   save: Save
 }) {
   const pos = clip.position
+  const [section, showSection] = useState("Timing")
+  const sections = [
+    "Timing",
+    ...(pos ? ["Frame"] : []),
+    ...(clip.effects ? [clip.kind === "audio" ? "Audio" : "Effects"] : []),
+    ...(clip.typography ? ["Style"] : []),
+  ]
   const adjust = (patch: Partial<Clip>) => {
     const next = { ...clip, ...patch }
     void save(
@@ -161,7 +168,21 @@ function Inspector({
     )
   }
   return (
-    <fieldset disabled={locked} className="clip-fields">
+    <fieldset disabled={locked} className="clip-fields" data-section={window.chop.mobile && section || undefined}>
+      {window.chop.mobile && (
+        <div className="clip-sections" role="group" aria-label="Clip settings">
+          <Icon icon={symbols[clip.kind]} size={18} />
+          {sections.map((name) => (
+            <button key={name} type="button" aria-pressed={section === name}
+              onClick={(event) => {
+                showSection(name)
+                event.currentTarget.closest(".inspector")?.scrollTo(0, 0)
+              }}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <h3 data-kind={clip.kind}>
         <Icon icon={symbols[clip.kind]} size={16} />
         <span title={clip.name}>{clip.name}</span>
@@ -204,7 +225,7 @@ function Inspector({
         )}
       </div>
       {pos && (
-        <>
+        <div className="frame-fields" style={{ display: "contents" }}>
           {clip.domId && (
             <button
               className="transform-tool"
@@ -243,7 +264,7 @@ function Inspector({
               Reset frame
             </button>
           </div>
-        </>
+        </div>
       )}
       {clip.effects && (
         <EffectsTools
@@ -347,6 +368,7 @@ export function TimelineEditor({
   const [width, resize] = useState(800)
   const selected = clips?.find((c) => c.id === picked) ?? clips?.[0]
   const [extras, multi] = useState<string[]>([])
+  const [selecting, selectMany] = useState(false)
   const group =
     clips?.filter((c) => c === selected || extras.includes(c.id)) ?? []
   function extend(c: Clip) {
@@ -478,6 +500,7 @@ export function TimelineEditor({
       void save({ action: "split", id: selected.id, at: round(playhead) })
   }
   function remove(ripple = false) {
+    selectMany(false)
     if (selected)
       void save({ action: "selection", ids: group.map((c) => c.id), ripple })
   }
@@ -503,9 +526,9 @@ export function TimelineEditor({
       else if (transforming) transform(undefined)
       else close()
     } else if (drag.current) return
-    else if (e.metaKey && e.code === "KeyA")
+    else if ((e.metaKey || (window.chop.mobile && e.ctrlKey)) && e.code === "KeyA")
       multi(clips?.filter((c) => c !== selected).map((c) => c.id) ?? [])
-    else if (e.metaKey && e.code === "KeyZ") {
+    else if ((e.metaKey || (window.chop.mobile && e.ctrlKey)) && e.code === "KeyZ") {
       if (e.shiftKey ? data?.canRedo : data?.canUndo)
         void save({ action: e.shiftKey ? "redo" : "undo" })
     } else if (actionFor(e, bindings) === "split") split()
@@ -733,10 +756,23 @@ export function TimelineEditor({
               >
                 Ripple delete
               </button>
-              <small>
-                ⌥← and ⌥→ nudge the group. Ripple closes gaps on the selected
-                track. Press Escape to clear the selection.
-              </small>
+              {window.chop.mobile ? (
+                <div className="mobile-nudge">
+                  {[-1, 1].map((direction) => (
+                    <button key={direction} disabled={locked} onClick={() => void save({
+                      action: "moveGroup", ids: group.map((item) => item.id), delta: round(direction / 30),
+                    })}>
+                      <Icon icon={direction < 0 ? PreviousIcon : NextIcon} size={16} />
+                      {direction < 0 ? "Back a frame" : "Forward a frame"}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <small>
+                  ⌥← and ⌥→ nudge the group. Ripple closes gaps on the selected
+                  track. Press Escape to clear the selection.
+                </small>
+              )}
             </div>
           ) : focus ? (
             <Inspector
@@ -772,6 +808,16 @@ export function TimelineEditor({
       <EditorDivider axis="horizontal" pane={timeline} />
       <div className="timeline-panel">
         <div className="timeline-tools">
+          {window.chop.mobile && (
+            <button aria-label="Select multiple clips" aria-pressed={selecting} disabled={locked || !selected}
+              onClick={() => {
+                if (selecting) multi([])
+                selectMany(!selecting)
+              }}>
+              <Icon icon={Layers01Icon} size={17} />
+              {selecting ? "Finish selection" : "Select"}
+            </button>
+          )}
           <button disabled={locked} onClick={add} title="Add at playhead">
             <Icon icon={Add01Icon} size={15} strokeWidth={2} />
             Add
@@ -951,7 +997,7 @@ export function TimelineEditor({
                       }}
                       onPointerDown={(e) => {
                         if (e.button !== 0 || locked) return
-                        if (e.metaKey || e.shiftKey) {
+                        if (selecting || e.metaKey || e.shiftKey) {
                           extend(c)
                           return
                         }
@@ -1047,7 +1093,7 @@ export function TimelineEditor({
               {stamp(draft.start)} – {stamp(end(draft))} · Track {draft.track}
             </span>
           ) : window.chop.mobile ? (
-            <span>Drag to move · Trim at either edge</span>
+            <span>{selecting ? "Tap clips to add to selection" : "Drag to move · Trim at either edge"}</span>
           ) : (
             <span>
               ⇧ Click to select more · Drag to move · Trim at either edge · ⌥←

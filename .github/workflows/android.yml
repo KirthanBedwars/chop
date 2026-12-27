@@ -49,3 +49,15 @@ jobs:
           name: Spliceleaf-debug
           path: Spliceleaf.apk
           if-no-files-found: error
+      - name: Test WebView and Media3 in a hosted emulator
+        run: |
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          gradle -p apps/android studioPhoneDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-test-reports
+          path: |
+            apps/android/build/reports/androidTests/
+            apps/android/build/outputs/androidTest-results/managedDevice/*/*/*.xml
+          if-no-files-found: ignore

@@ -355,8 +355,7 @@ export function EffectsTools({ clip, save, time }: Props & { time: number }) {
         {busy ? "Processing…" : "Apply adjustments"}
       </button>
       <small>
-        Processes a local copy. Speed changes the clip length and leaves other
-        clips in place.
+        {window.chop.mobile ? "Speed shifts later clips on this track." : "Processes a local copy. Speed changes the clip length and leaves other clips in place."}
       </small>
     </form>
   )

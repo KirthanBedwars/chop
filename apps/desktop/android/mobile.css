@@ -6,9 +6,11 @@ main:has(.workspace):not(.closed) .window-title { margin-left: calc(var(--sideba
 .mark { background: url("./leaf.svg") center/contain no-repeat }
 .mark span, .ref-action[aria-label*="folder"], .ref-action[aria-label="Add media from link"], .ideas-trigger, kbd { display: none !important }
 .agent-controls [data-control="effort"], .agent-controls .summary-effort { display: none }
-.preview.android-expanded {
+main .workspace .preview.android-expanded {
   position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9;
 }
+main:has(.android-expanded) .surface:has(.workspace) { margin-top: 0 }
+main:has(.android-expanded) .workspace > :not(.preview) { display: none }
 main:has(.android-expanded) > header { display: none }
 .entry, input, textarea { user-select: text }
 .android-menu {
@@ -23,6 +25,43 @@ main:has(.android-expanded) > header { display: none }
 .android-menu hr { margin: 5px 0; border-color: var(--edge) }
 .timeline-tools, .timeline-foot, .review-actions, .choices { overflow-x: auto; scrollbar-width: none }
 .timeline-tools > *, .timeline-foot > *, .review-actions > * { flex-shrink: 0 }
+.start { overflow-y: auto; display: block; padding: clamp(92px, 18dvh, 190px) 0 38px }
+.start .homebox { position: relative; margin: auto; top: auto; translate: none }
+.homebox .mark { width: 48px; height: 48px; bottom: calc(100% + 18px) }
+.resume-cuts { margin: 24px auto 0; width: 100%; max-width: 630px; border-top: 1px solid var(--edge); padding-top: 10px }
+.resume-cuts > div, .resume-cuts > button { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.resume-cuts h2 { padding-left: 6px; font-size: 15px; font-weight: 600 }
+.resume-cuts > div button { color: var(--muted); font-size: 13px; min-height: 40px; gap: 3px }
+.resume-cuts > button { padding: 8px 6px; width: 100%; text-align: left; min-height: 56px }
+.resume-cuts > button > span:not(.thumb) { flex: 1; overflow: hidden; text-overflow: ellipsis }
+.resume-cuts small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px }
+.resume-cuts .thumb { display: grid; place-items: center; width: 70px; height: 42px; border-radius: 8px; background: var(--token); overflow: hidden }
+.resume-cuts .thumb :is(video,img) { width: 100%; height: 100%; object-fit: cover }
+.resume-cuts > button > svg { color: var(--muted) }
+.timeline-editor .clip-fields { padding: 0 12px 14px; gap: 10px }
+.clip-fields > h3 { display: none }
+.clip-fields:not([data-section="Timing"]) > :is(.field-pair, label, .transform-tool),
+.clip-fields:not([data-section="Frame"]) > .frame-fields,
+.clip-fields:is([data-section="Timing"], [data-section="Frame"]) > .clip-tuning { display: none !important }
+.clip-sections { display: flex; align-items: center; position: sticky; top: 0; background: var(--sheet); padding: 5px 0; gap: 3px; border-bottom: 1px solid var(--edge); z-index: 2; overflow: auto; scrollbar-width: none }
+.clip-sections > svg { flex-shrink: 0; color: var(--muted); margin-right: auto }
+.clip-sections button { flex: 1; justify-content: center; color: var(--muted); font-size: 13px; min-height: 36px; padding: 5px 9px }
+.clip-sections button[aria-pressed=true] { color: var(--ink); background: var(--pressed); font-weight: 650 }
+.timeline-editor .clip-fields label { font-size: 12px; gap: 4px }
+.timeline-editor .clip-fields input:not([type=checkbox]) { font-size: 14px; min-height: 36px; padding: 7px 10px }
+.timeline-editor .transform-tool, .mobile-nudge button { padding: 9px 12px; min-height: 38px; font-size: 13px; justify-content: center }
+.mobile-nudge { display: flex; gap: 6px; flex-wrap: wrap }
+.timeline-editor .track-clip i { width: min(22%,18px) }
+.timeline-editor .track-clip[aria-pressed=true] i:before { width: 3px; height: 20px }
+.timeline-tools button { min-height: 36px; min-width: 35px; justify-content: center }
+.timeline-tools .transport button[aria-label=Play], .timeline-tools .transport button[aria-label=Pause] { background: var(--ink); color: var(--base); border-radius: 50%; width: 36px }
+.timeline-editor .timeline-tools { scroll-snap-type: x proximity; gap: 3px }
+.timeline-editor .timeline-tools > button { scroll-snap-align: start }
+.timeline-editor .timeline-tools > button[aria-label="Select multiple clips"] { order: 1 }
+.timeline-editor .timeline-tools > button[aria-label="Select multiple clips"][aria-pressed=true] { order: 0 }
+.timeline-heading button { min-height: 36px; min-width: 36px; justify-content: center }
+.timeline-heading .finish-edit { margin-left: 2px }
+.inspector { scroll-padding-top: 48px; overscroll-behavior: contain }
 @media (max-width: 759px) {
   .guide { grid-template-columns: 1fr; grid-template-rows: 30% minmax(0,1fr) }
   .guide-content { padding: 6px 20px 25px }
@@ -36,8 +75,8 @@ main:has(.android-expanded) > header { display: none }
   header .window-title { max-width: 65vw; flex: 1 }
   header .window-title > button:first-child, header nav > button:last-child { display: none }
   header .window-title input { flex: 1 }
-  .homebox { width: calc(100% - 20px); top: 43% }
-  .homebox .mark { bottom: calc(100% + 26px); width: 54px; height: 54px }
+  .homebox { width: calc(100% - 24px) }
+  .homebox .mark { bottom: calc(100% + 18px); width: 48px; height: 48px }
   .homebox .composer, .mini.composer { padding: 10px }
   .composer .tools { gap: 1px; overflow-x: auto; scrollbar-width: none }
   .workspace { flex-direction: column-reverse; gap: 5px }
@@ -62,21 +101,31 @@ main:has(.android-expanded) > header { display: none }
   .review-panel .notice { white-space: normal }
   .timeline-work { grid-template-columns: 100% !important; grid-template-rows: minmax(0, 56fr) minmax(0, 44fr); gap: 5px }
   .timeline-heading h2 { font-size: 13px }
-  .timeline-tools { padding-inline: 4px }
-  .timeline-tools .transport { order: -1; margin: 0 }
-  .transport span, .timeline-tools .transport > :is(:first-child, :nth-child(3)) { display: none }
+  .timeline-tools { padding: 47px 5px 4px }
+  .timeline-panel { position: relative }
+  .timeline-tools .transport { position: absolute; inset: 0 6px auto; height: 45px; padding-inline: 3px; gap: 3px; background: var(--sheet); border-bottom: 1px solid var(--edge) }
+  .timeline-tools .transport span { min-width: 0; flex: 1; font-size: 12px; letter-spacing: -.02em }
+  .timeline-tools .transport small { font-size: 11px }
+  .timeline-heading span { margin-left: 4px }
+  .timeline-heading { padding-left: 2px }
+  .timeline-heading h2 { display: none }
   .timeline-editor .track-clip { height: 40px }
-  .timeline-editor .track-clip i { width: 16px }
   .library-heading, .library .row { flex-wrap: wrap }
   .remove-confirmation { flex-wrap: wrap }
 }
 @media (max-height: 540px) {
   .homebox .mark { display: none }
-  .homebox { top: 52% }
+  .start { padding-top: 58px }
   .workspace:focus-within:has(.entry:focus) .preview { display: none }
   .timeline-work { grid-template-columns: minmax(0,1fr) 210px !important; grid-template-rows: 100% }
   .timeline-work > [role=separator] { display: none }
   .guide { grid-template-columns: 35% 65%; grid-template-rows: 100% }
+}
+@media (max-width: 759px) and (max-height: 640px) {
+  .timeline-tools { padding-top: 4px }
+  .timeline-tools .transport { position: static; order: -1; height: auto; margin: 0; border: 0 }
+  .timeline-tools .transport span { display: none }
+  .timeline-editor .timeline-foot { min-height: 20px; padding-block: 2px }
 }
 @media (max-width: 759px) and (max-height: 540px) {
   .workspace:not(.chat-only) .preview { flex: 1 }

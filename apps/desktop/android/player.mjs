@@ -1,3 +1,5 @@
+import { zoomAt } from "./timeline.mjs"
+
 const id = location.hash.slice(1)
 const { clips, width, height, duration } = parent.chop.mobile.movie(id)
 const stage = document.querySelector("main")
@@ -13,7 +15,8 @@ const layers = clips.slice().sort((left, right) => left.track - right.track).map
   if (clip.kind === "text") {
     const { font, size, color, weight } = clip.typography
     node.textContent = clip.text
-    Object.assign(node.style, { fontFamily: font, fontSize: size + "px", color, fontWeight: weight })
+    const family = ({ Georgia: "serif", Menlo: "monospace", Helvetica: "sans-serif", Arial: "sans-serif" })[font] || font
+    Object.assign(node.style, { fontFamily: family, fontSize: size + "px", color, fontWeight: weight })
   } else {
     node.onerror = () => send("missing", { name: clip.name })
     node.playsInline = true
@@ -24,15 +27,8 @@ const layers = clips.slice().sort((left, right) => left.track - right.track).map
   stage.append(node)
   return { clip, node }
 })
-function zoom(effects, local, length) {
-  let left = { at: 0, zoom: effects.zoom }
-  for (const right of [...effects.keyframes, { at: length, zoom: effects.zoomEnd }]) {
-    if (local <= right.at) return (left.zoom + (right.zoom - left.zoom) * (local - left.at) / Math.max(.001, right.at - left.at)) / 100
-    left = right
-  }
-  return left.zoom / 100
-}
 function paint(force = false) {
+  stage.style.backgroundColor = "black"
   for (const { clip, node } of layers) {
     const local = time - clip.start
     const remaining = clip.duration - local
@@ -41,14 +37,14 @@ function paint(force = false) {
     const effects = clip.effects
     if (clip.position) {
       const { x, y, scale } = clip.position
-      node.style.transform = `translate(${x}px,${y}px) scale(${scale * (effects ? zoom(effects, local, clip.duration) : 1)})`
+      node.style.transform = `translate(${x}px,${y}px) scale(${scale * (effects ? zoomAt(effects, local / clip.duration) / 100 : 1)})`
     }
     if (!effects) continue
     const fade = (start, end) => Math.max(0, Math.min(1, start ? local / start : 1, end ? remaining / end : 1))
     const opacity = fade(effects.enter, effects.exit)
     node.style.filter = `brightness(${100 + effects.brightness}%) contrast(${effects.contrast}%) saturate(${effects.saturation}%)`
     node.style.opacity = opacity
-    stage.style.backgroundColor = ({ Black: "black", White: "white", Warm: "#ffb373" })[effects.transition]
+    if (clip.kind === "video" && opacity < 1) stage.style.backgroundColor = ({ Black: "black", White: "white", Warm: "#ffb373" })[effects.transition]
     node.muted = muted || effects.muted
     node.volume = Math.min(1, effects.gain / 100 * fade(effects.fadeIn, effects.fadeOut))
     node.playbackRate = speed * clip.rate

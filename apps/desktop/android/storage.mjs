@@ -1,5 +1,5 @@
 import { get, set } from "idb-keyval"
-import { assemble, check, duration, edit } from "./timeline.mjs"
+import { assemble, check, duration, edit, layer } from "./timeline.mjs"
 
 export const uuid = () => crypto.randomUUID()
 export const media = (name) => `/media/${encodeURIComponent(name)}`
@@ -108,7 +108,7 @@ export function library(native) {
     }
   }
   const read = (id) => structuredClone(state.records[id])
-  const save = (input, files) => write(async (data) => {
+  const persist = (input, files, layers = []) => write(async (data) => {
     const video = structuredClone(input)
     delete video.threadId
     const record = data.records[video.id] ??= { clips: [], undo: [], redo: [] }
@@ -120,25 +120,36 @@ export function library(native) {
     }
     record.video = video
     if (!video.revision) {
-      const clips = assemble(assets)
+      const clips = [...assemble(assets), ...layers]
       if (clips.length) replace(record, clips, false)
     }
     return video
   })
   return {
-    read, write, save,
+    read, write, save: (input, files) => persist(input, files),
     async open() {
       state = await get(key) || { records: {}, pools: [], styles: [] }
       const videos = Object.values(state.records).map((record) => record.video).sort((left, right) => right.time - left.time)
       return structuredClone({ root: "Spliceleaf", videos, pools: state.pools, warnings: [] })
     },
     async sample() {
-      const file = new File([await (await fetch("./Orbit.mp4")).blob()], "Orbit.mp4", { type: "video/mp4" })
-      const asset = { id: uuid(), mime: file.type, name: file.name, reference: false, note: "" }
-      return save({ id: uuid(), title: "Orbit", project: "", time: Date.now(), messages: [
-        { role: "user", text: "Start with this shot.", assets: [asset] },
-        { role: "assistant", text: "Orbit is ready. Open Edit timeline to split the shot, change its speed or add text.", assets: [] },
-      ] }, { [asset.id]: file })
+      const assets = [
+        { id: uuid(), name: "Orbit.mp4", mime: "video/mp4", reference: false, note: "" },
+        { id: uuid(), name: "Palette.png", mime: "image/png", reference: true, note: "Use peach highlights on midnight blue." },
+      ]
+      const files = {}
+      for (const asset of assets) {
+        const response = await fetch("./" + asset.name)
+        if (!response.ok) throw Error("Missing sample: " + asset.name)
+        files[asset.id] = new File([await response.blob()], asset.name, { type: asset.mime })
+      }
+      const title = layer(null, .2, 1, "Orbit")
+      title.duration = 5.6
+      Object.assign(title.typography, { size: 134, color: "#fff1dc" })
+      return persist({ id: uuid(), title: "Orbit · Sample", project: "", time: Date.now(), messages: [
+        { role: "user", text: "Make a six-second title sequence. Match the warm palette.", assets },
+        { role: "assistant", text: "Sample cut • Try changing the title in Edit timeline, or ask for a different ending.", assets: [] },
+      ] }, files, [title])
     },
     async timeline(id, change) {
       if (!change) {

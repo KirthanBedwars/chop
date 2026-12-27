@@ -153,7 +153,7 @@ class WorkspaceActivity : Activity() {
             }
             "export" -> {
                 check(saving == null && rendering == null) { "Another export is running" }
-                val composition = Movie.composition(request, ::source)
+                val composition = Movie.composition(request, cacheDir, ::source)
                 val file = File(cacheDir, "render.mp4")
                 file.delete()
                 val listener = object : Transformer.Listener {

@@ -2650,6 +2650,33 @@ function Workspace({
                     projectName={target}
                     send={send}
                   />
+                  {window.chop.mobile && (
+                    <section className="resume-cuts" aria-label="Continue editing">
+                      <div>
+                        <h2>{visible.length ? "Recent edits" : "Your first edit"}</h2>
+                        <button onClick={() => library()}>Library <Icon icon={ArrowRight01Icon} size={16} /></button>
+                      </div>
+                      {visible.slice(0, 3).map((item) => (
+                        <button key={item.id} onClick={() => openVideo(item)}>
+                          <Poster video={item} />
+                          <span>{item.title}<small>{videoDetail(item, jobs[item.id])}</small></span>
+                          <Icon icon={ArrowRight01Icon} size={16} />
+                        </button>
+                      ))}
+                      {!visible.length && (
+                        <button disabled={busy} onClick={async () => {
+                          working(true)
+                          try { await setup.sample() }
+                          catch { warn("Couldn’t open the sample. Check available storage.") }
+                          finally { working(false) }
+                        }}>
+                          <Icon icon={Film01Icon} size={22} />
+                          <span>Open sample project<small>Orbit · 6 seconds · Editable title</small></span>
+                          <Icon icon={ArrowRight01Icon} size={16} />
+                        </button>
+                      )}
+                    </section>
+                  )}
                 </motion.div>
               </div>
             ) : page === "styles" ? (

@@ -39,9 +39,34 @@ export function assemble(assets) {
   return clips
 }
 
+export function zoomAt(effects, fraction) {
+  let left = { at: 0, zoom: effects.zoom }
+  for (const right of [...effects.keyframes, { at: 1, zoom: effects.zoomEnd }]) {
+    if (fraction <= right.at) {
+      const progress = (Math.max(0, fraction) - left.at) / Math.max(1e-9, right.at - left.at)
+      return left.zoom + progress * (right.zoom - left.zoom)
+    }
+    left = right
+  }
+  return effects.zoomEnd
+}
+
 function slice(clip, from, to) {
   const offset = clip.offset + (from - clip.start) * clip.rate
-  return { ...clip, offset, sourceIn: offset, start: from, duration: to - from }
+  const result = { ...clip, offset, sourceIn: offset, start: from, duration: to - from }
+  if (clip.effects) {
+    const first = (from - clip.start) / clip.duration
+    const last = (to - clip.start) / clip.duration
+    result.effects = {
+      ...clip.effects,
+      zoom: zoomAt(clip.effects, first), zoomEnd: zoomAt(clip.effects, last),
+      keyframes: clip.effects.keyframes.filter(({ at }) => at > first && at < last)
+        .map(({ at, zoom }) => ({ at: (at - first) / (last - first), zoom })),
+      ...(from > clip.start ? { enter: 0, fadeIn: 0 } : {}),
+      ...(to < end(clip) ? { exit: 0, fadeOut: 0 } : {}),
+    }
+  }
+  return result
 }
 
 function ripple(clips, start, until) {
@@ -58,6 +83,9 @@ function ripple(clips, start, until) {
 
 export function check(clips) {
   for (const clip of clips) {
+    if (clip.position && (!Number.isFinite(clip.position.scale) || clip.position.scale <= 0 ||
+        !Number.isFinite(clip.position.x) || !Number.isFinite(clip.position.y)))
+      throw Error("Enter a positive scale and valid X and Y coordinates.")
     if (!valid(clip.start) || !valid(clip.offset) || !valid(end(clip)) || clip.duration < 0.001 ||
         !Number.isInteger(clip.track) || clip.track < 0 || clip.track > 999 ||
         !Number.isFinite(clip.rate) || clip.rate < 0.5 || clip.rate > 2 ||
@@ -112,8 +140,7 @@ export function edit(original, change, assets) {
     case "split": {
       if (change.at <= target.start || change.at >= end(target)) throw Error("Split inside the clip")
       const right = { ...slice(target, change.at, end(target)), ...identity() }
-      target.duration = change.at - target.start
-      clips.splice(clips.indexOf(target) + 1, 0, right)
+      clips.splice(clips.indexOf(target), 1, slice(target, target.start, change.at), right)
       selectedId = right.id
       break
     }

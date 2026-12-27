@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { assemble, duration, edit } from "./timeline.mjs"
+import { assemble, duration, edit, zoomAt } from "./timeline.mjs"
 
 const video = { id: "shot", name: "shot.mp4", mime: "video/mp4", duration: 6, media: "shot.mp4" }
 const audio = { ...video, id: "mix", mime: "audio/mp4", media: "mix.m4a" }
@@ -34,4 +34,20 @@ test("ripple deletion preserves unselected gaps and unrelated tracks", () => {
   const clips = assemble([video, video, video, video, audio, audio])
   const result = edit(clips, { action: "selection", ids: [clips[0].id, clips[2].id], ripple: true })
   assert.deepEqual(result.clips.map((clip) => clip.start), [0, 6, 0, 6])
+})
+test("a split preserves the zoom curve and does not add a transition", () => {
+  const [clip] = assemble([video])
+  Object.assign(clip.effects, { keyframes: [{ at: .5, zoom: 200 }], fadeIn: .3, exit: .4 })
+  const { clips } = edit([clip], { action: "split", id: clip.id, at: 1.5 })
+  assert.equal(clips[0].effects.zoomEnd, 150)
+  assert.equal(clips[1].effects.zoom, 150)
+  assert.equal(zoomAt(clips[1].effects, 1 / 3), 200)
+  assert.equal(clips[1].effects.fadeIn, 0)
+  assert.equal(clips[0].effects.exit, 0)
+  assert.equal(clips[1].effects.exit, .4)
+})
+test("invalid transform does not replace a saved frame", () => {
+  const [clip] = assemble([video])
+  assert.throws(() => edit([clip], { id: clip.id, position: { x: 0, y: 0, scale: -1 } }))
+  assert.equal(clip.position.scale, 1)
 })
