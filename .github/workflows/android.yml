@@ -49,15 +49,25 @@ jobs:
           name: Spliceleaf-debug
           path: Spliceleaf.apk
           if-no-files-found: error
-      - name: Test WebView and Media3 in a hosted emulator
+      - name: Enable the hosted runner's emulator acceleration
         run: |
-          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-          gradle -p apps/android studioPhoneDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect --stacktrace
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test WebView and Media3 in a hosted emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: gradle -p apps/android connectedDebugAndroidTest --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Android-test-reports
           path: |
             apps/android/build/reports/androidTests/
-            apps/android/build/outputs/androidTest-results/managedDevice/*/*/*.xml
+            apps/android/build/outputs/androidTest-results/connected/**/*.xml
           if-no-files-found: ignore
