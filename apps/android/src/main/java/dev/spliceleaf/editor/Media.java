@@ -55,7 +55,7 @@ final class Media {
                         .setEndPositionMs(clip.end()).build()).build();
     }
 
-    private static List<AudioProcessor> audio(int level, float speed) {
+    static List<AudioProcessor> audio(int level, float speed) {
         List<AudioProcessor> processors = new ArrayList<>();
         if (level != 100) {
             ChannelMixingAudioProcessor mixer = new ChannelMixingAudioProcessor();

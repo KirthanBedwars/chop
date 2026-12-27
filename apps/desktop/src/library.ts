@@ -143,6 +143,10 @@ type Library = {
 declare global {
   interface Window {
     chop: {
+      mobile?: {
+        media: (filename: string) => string
+        player: (id: string) => string
+      }
       restart(): void
       glass?(
         rect: {
@@ -316,10 +320,13 @@ export function allMessages(v: Video) {
 export function hydrate(v: Video) {
   for (const m of allMessages(v))
     for (const a of m.assets) {
-      if (a.media) a.src = "chop://" + v.id + "/assets/" + a.media
+      if (a.media) a.src = mediaSource(v.id, a.media)
       else if (a.linked) a.src = "chop://" + v.id + "/linked/" + a.id
     }
   return v
+}
+export function mediaSource(id: string, media: string) {
+  return window.chop.mobile?.media(media) ?? "chop://" + id + "/assets/" + media
 }
 function serialize(m: Message, files: Record<string, File | string>) {
   return {

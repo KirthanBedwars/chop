@@ -1,4 +1,5 @@
 import { actionFor, useBindings } from "./keybindings"
+import { mediaSource } from "./library"
 import {
   useEffect,
   useEffectEvent,
@@ -987,10 +988,7 @@ export function TimelineEditor({
                             muted
                             preload="metadata"
                             src={
-                              "chop://" +
-                              video.id +
-                              "/assets/" +
-                              c.media +
+                              mediaSource(video.id, c.media) +
                               "#t=" +
                               round(c.sourceIn + 0.01)
                             }
@@ -998,7 +996,7 @@ export function TimelineEditor({
                         )}
                       {c.media && c.kind === "image" && (
                         <img
-                          src={"chop://" + video.id + "/assets/" + c.media}
+                          src={mediaSource(video.id, c.media)}
                           alt=""
                         />
                       )}

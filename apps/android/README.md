@@ -1,25 +1,25 @@
 # Spliceleaf for Android
 
-An independent native Android adaptation of [Chop](https://github.com/ReedG20/chop)'s editing workflow, under the repository's [AGPL-3.0 license](../../LICENSE). Not an official Chop build. Android 8.0 or later. It does not run Electron or require a Mac.
+An independent [AGPL-3.0](../../LICENSE) adaptation of [Chop](https://github.com/ReedG20/chop). Not an official build. Requires Android 8+ and an up-to-date Android System WebView. The Kotlin launcher packages the original React workspace locally instead of running Electron. Kotlin and Media3 handle document picking, source storage, encoding and saving. The previous Java editor remains available from Settings for older projects.
 
-## Make a cut
+## Editing
 
-1. Tap **Add video** and pick one or more videos. Projects reference the originals through Android's document picker. Moving or deleting the files can break playback. Project data stays in app storage and is lost on uninstall.
-2. Tap a timeline clip, scrub within it and choose **Set in**, **Set out** or **Split**. Swipe the tools sideways for reordering, duplication, deletion or muting the entire sequence. **Undo** retains up to 50 changes during the editing session. **Projects** reopens saved drafts.
-3. Type commands and press **Apply**. For example: `split at 1.5; select 1; delete; keep first 3; mute`. Each time is in seconds relative to the selected clip after preceding edits. The entire line succeeds or fails together.
-4. Alternatively type a request and use **Ask another app**. The Android share sheet sends text only after confirmation. Choose an assistant that accepts plain text, then review and paste its response into the command field. This is not a built-in AI model or a connection to the desktop agent CLIs.
-5. Choose **Export** and a new MP4 destination. Keep the app open during encoding. Allow space for a temporary render plus the output. Cancelling can leave an empty destination document. Codec and mixed-source support depend on the device.
-
-This version supports one sequential video track. It does not import desktop project folders, render HTML layers, transcribe speech or access Community.
+- Open the sample project, or start a video, attach local media and press Send. A blank prompt builds the initial timeline offline. With a prompt, choose local-only, API or Termux. Project metadata, editing history and unsent drafts stay in the private WebView profile. Imported sources are copied into app storage. Uninstalling or clearing data deletes these. Deleting projects does not currently reclaim source files.
+- Tap Edit timeline, select a clip and use the inspector for timing, text and effects. The toolbar scrolls horizontally on phones. Done returns to review. Export saves an MP4 with Android's document picker. Export supports one continuous picture sequence with mixed audio tracks and text overlays. Overlapping visuals, gaps, audio fades and titles extending beyond the picture must be resolved before export. Font, color, zoom and audio preview may differ from output. Codec support depends on the device.
+- Chat sends recent messages, notes, filenames and timing, not media, after confirmation. Proposed edits are constrained to supported timeline operations and require review. API models are editable at confirmation; keys stay in memory. The CLI path requires Termux with an authenticated `codex` or `claude` on the standard Termux path and external commands enabled. Grant command access only to apps you trust. Stopping a request discards its result, not necessarily the underlying job or its charges. Transcription separately sends AAC audio (up to 23 MB) to OpenAI after confirmation.
+- This is not full desktop parity. No Node/HTML composition engine, macOS automation, community publishing, remote downloads, local transcription, live agent steering or desktop library interchange. Chat does not inspect the footage. Not all desktop options apply on Android.
 
 ## Build
 
-The [Android APK workflow](../../.github/workflows/android.yml) runs on changes to this directory or the workflow. Once on the default branch it can also be started from **Actions → Android APK → Run workflow**. Download and unzip `Spliceleaf-debug` to install the debug-signed APK. Ephemeral runner keys may differ between builds; do not uninstall an existing build with important drafts. Use a stable private signing key for distribution and provide corresponding source.
+The [Actions workflow](../../.github/workflows/android.yml) builds the renderer, runs browser and timeline checks, assembles and verifies the APK. Download `Spliceleaf-debug`. CI debug signing keys can change between runs; do not uninstall an existing app with important drafts to resolve signature conflicts. For distribution, sign using a stable private key and provide matching source.
 
-For local builds install JDK 17, Gradle 8.11.1, Android SDK platform 35 and build tools 35.0.0. Set `ANDROID_HOME` to the SDK root. From the repository root run:
+Local build with Bun 1.4.4, Node 24, JDK 17, Gradle 8.11.1, Android SDK 35 and build tools 35.0.0:
 
 ```sh
+bun install --frozen-lockfile --ignore-scripts
+(cd apps/desktop && node --test android/timeline.test.mjs && bun run vite build --config android/vite.config.ts)
+(cd apps/desktop && node android/smoke.mjs)
 gradle -p apps/android testDebugUnitTest lintDebug assembleDebug
 ```
 
-The APK is under `apps/android/build/outputs/apk/debug/`.
+The offscreen browser test requires Chrome and simulates Android file writes. It does not test the Android codec, document providers or live credentials.

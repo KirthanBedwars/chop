@@ -294,7 +294,7 @@ export function GettingStarted({
                   autoFocus
                   onClick={() => change("setup")}
                 >
-                  Set up Chop
+                  {window.chop.mobile ? "Start editing" : "Set up Chop"}
                   <Icon icon={ArrowRight02Icon} size={20} />
                 </button>
                 <button
@@ -323,6 +323,15 @@ export function GettingStarted({
                     Try the sample without an account or extra tools.
                   </small>
                 )}
+              </div>
+            ) : window.chop.mobile ? (
+              <div className="guide-intro">
+                <h1>Your first cut</h1>
+                <p>Attach footage and press Send to build a timeline. Leave the prompt blank to edit offline.</p>
+                <p>For chat edits, choose an API key or an installed Termux CLI. You can review the proposed changes before applying them.</p>
+                <button className="guide-primary" onClick={close}>
+                  New video <Icon icon={ArrowRight02Icon} size={20} />
+                </button>
               </div>
             ) : (
               <ToolSetup setup={setup} firstRun={firstRun} close={close} />

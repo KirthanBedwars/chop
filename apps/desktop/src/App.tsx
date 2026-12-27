@@ -829,6 +829,7 @@ function Workspace({
   const open = useCallback(
     (id: string) => {
       showGuide(null)
+      if (window.chop.mobile && window.innerWidth < 760) toggle(false)
       showMedia(false)
       editCut(false)
       editStyle(null)
@@ -1327,7 +1328,7 @@ function Workspace({
   )
   const cut = !!video && hasCut(video)
   const visiblePreview = preview && !!(media.length || cut)
-  const sidebar = sidebarChoice ?? !(narrow && visiblePreview)
+  const sidebar = sidebarChoice ?? !(narrow && (visiblePreview || window.chop.mobile))
   const showOriginal = !cut
   function playSource(file: string, start: number, end: number) {
     const source = media.find((a) => a.media === file)

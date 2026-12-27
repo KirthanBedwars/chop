@@ -591,7 +591,7 @@ function StyleEditor({
   const withSource = (a: Asset) =>
     a.src || !a.media || !selected.id
       ? a
-      : { ...a, src: "chop://styles/" + selected.id + "/" + a.media }
+      : { ...a, src: (a.media && window.chop.mobile?.media(a.media)) || "chop://styles/" + selected.id + "/" + a.media }
   function addFiles(files: LocalInput[]) {
     const next = files.map((input) => localAsset(input, true))
     setUploads((old) => [...old, ...next])

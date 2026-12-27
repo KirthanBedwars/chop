@@ -2,9 +2,9 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    paths: ['apps/android/**', '.github/workflows/android.yml']
+    paths: ['apps/android/**', 'apps/desktop/**', 'packages/ui/**', 'bun.lock', '.github/workflows/android.yml']
   pull_request:
-    paths: ['apps/android/**', '.github/workflows/android.yml']
+    paths: ['apps/android/**', 'apps/desktop/**', 'packages/ui/**', 'bun.lock', '.github/workflows/android.yml']
 permissions:
   contents: read
 jobs:
@@ -13,6 +13,25 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: node --test android/timeline.test.mjs && bun run vite build --config android/vite.config.ts
+        working-directory: apps/desktop
+      - run: node android/smoke.mjs
+        working-directory: apps/desktop
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Workspace-screens
+          path: apps/desktop/screens/*.png
+          if-no-files-found: ignore
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

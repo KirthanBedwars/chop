@@ -585,7 +585,7 @@ export function Review({
         sandbox="allow-scripts allow-same-origin"
         className="composition"
         key={revision}
-        src={"chop://" + id + "/player.html"}
+        src={window.chop.mobile?.player(id) ?? "chop://" + id + "/player.html"}
       />
     </div>
   )
@@ -684,7 +684,7 @@ export function Review({
           <button
             className="export"
             data-command="Export video"
-            title="Export an MP4. Chop may download a private renderer on first use."
+            title={window.chop.mobile ? "Export an MP4" : "Export an MP4. Chop may download a private renderer on first use."}
             disabled={locked || !!(missing && missing.revision === revision)}
             onClick={() => {
               warn("")

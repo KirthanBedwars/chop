@@ -149,7 +149,9 @@ export function Source({
       if (transcript.length) set(transcript)
     } catch {
       warn(
-        "Couldn’t transcribe this clip. Check for English speech and an internet connection for the first download, then try again."
+        window.chop.mobile
+          ? "Transcription needs AAC audio under 23 MB, internet and an OpenAI API key."
+          : "Couldn’t transcribe this clip. Check for English speech and an internet connection for the first download, then try again."
       )
     } finally {
       setModelProgress(null)

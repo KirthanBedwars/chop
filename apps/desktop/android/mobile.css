@@ -1,0 +1,64 @@
+html, body { background: var(--base); overscroll-behavior: none; -webkit-tap-highlight-color: transparent }
+main { height: 100dvh }
+header > button:first-child { margin-left: 8px }
+header nav { margin-left: calc(var(--sidebar-width) - 42px) }
+main:has(.workspace):not(.closed) .window-title { margin-left: calc(var(--sidebar-width) - 36px) }
+.mark { background: url("./leaf.svg") center/contain no-repeat }
+.mark span, .ref-action, .ideas-trigger, kbd { display: none !important }
+.entry, input, textarea { user-select: text }
+.android-menu {
+  margin: auto; max-width: min(92vw, 420px); width: 100%; max-height: 80dvh;
+  padding: 9px; color: var(--ink); background: var(--raised); border-radius: 18px;
+  box-shadow: 0 12px 70px #0003; overflow: auto; backdrop-filter: blur(32px);
+}
+.android-menu::backdrop { background: #0005 }
+.android-menu :is(strong, button) { display: block; padding: 12px; width: 100%; text-align: left; white-space: normal }
+.android-menu strong { color: var(--muted); font-size: 14px }
+.android-menu [aria-current] { background: var(--token); color: var(--ink); font-weight: 700 }
+.android-menu hr { margin: 5px 0; border-color: var(--edge) }
+.timeline-tools, .timeline-foot, .review-actions, .choices { overflow-x: auto; scrollbar-width: none }
+.timeline-tools > *, .timeline-foot > *, .review-actions > * { flex-shrink: 0 }
+@media (max-width: 759px) {
+  .guide { grid-template-columns: 1fr; grid-template-rows: 30% minmax(0,1fr) }
+  .guide-content { padding: 6px 20px 25px }
+  .guide-intro img { width: 64px; margin-bottom: 12px }
+  .guide-intro h1 { font-size: 30px }
+  .guide-intro p { font-size: 16px; margin-block: 12px 18px }
+  main { --sidebar-width: min(81vw, 320px) }
+  main > aside { position: absolute; inset: 0 auto 0 0; z-index: 6; background: var(--base); padding: 8px; box-shadow: 4px 15px 50px #0003 }
+  main:not(.closed):not(:has(.guide)) > .surface { pointer-events: none; opacity: .52 }
+  main header nav, main:has(.workspace):not(.closed) .window-title { margin-left: 5px }
+  header .window-title { max-width: 65vw; flex: 1 }
+  header .window-title > button:first-child, header nav > button:last-child { display: none }
+  header .window-title input { flex: 1 }
+  .homebox { width: calc(100% - 20px); top: 43% }
+  .homebox .mark { bottom: calc(100% + 26px); width: 54px; height: 54px }
+  .homebox .composer, .mini.composer { padding: 10px }
+  .composer .tools { gap: 1px; overflow-x: auto; scrollbar-width: none }
+  .workspace { flex-direction: column-reverse; gap: 5px }
+  .workspace > [role=separator], .timeline-work > [role=separator] { display: none }
+  .workspace .chat { width: 100% !important; max-width: none; min-width: 0; --chat-inset: 9px; flex: 1; padding-top: 0 }
+  .workspace:not(.chat-only) .chat .messages { padding-top: 6px }
+  .workspace:not(.chat-only) { padding-top: 46px }
+  .workspace .preview { min-height: 0; flex: 0 1 46%; padding: 45px 9px 6px; gap: 3px }
+  .workspace .preview:has(.review-panel) { padding: 43px 9px 6px; gap: 3px }
+  .workspace .preview:has(.speech) { flex-basis: 62% }
+  .cut-tools small { display: none }
+  .timeline-work { grid-template-columns: 100% !important; grid-template-rows: minmax(0, 56fr) minmax(0, 44fr); gap: 5px }
+  .timeline-heading h2 { font-size: 13px }
+  .timeline-tools { padding-inline: 4px }
+  .timeline-tools .transport { order: -1; margin: 0 }
+  .transport span, .timeline-tools .transport > :is(:first-child, :nth-child(3)) { display: none }
+  .timeline-editor .track-clip { height: 40px }
+  .timeline-editor .track-clip i { width: 16px }
+  .library-heading, .library .row { flex-wrap: wrap }
+  .remove-confirmation { flex-wrap: wrap }
+}
+@media (max-height: 540px) {
+  .homebox .mark { display: none }
+  .homebox { top: 52% }
+  .workspace:focus-within:has(.entry:focus) .preview { display: none }
+  .timeline-work { grid-template-columns: minmax(0,1fr) 210px !important; grid-template-rows: 100% }
+  .timeline-work > [role=separator] { display: none }
+  .guide { grid-template-columns: 35% 65%; grid-template-rows: 100% }
+}
