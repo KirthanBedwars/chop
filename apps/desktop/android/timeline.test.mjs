@@ -30,3 +30,8 @@ test("a title can be added, moved, edited and deleted", () => {
   assert.equal(changed.clips[1].name, "Scene")
   assert.equal(edit(changed.clips, { id, action: "delete" }).clips.length, 1)
 })
+test("ripple deletion preserves unselected gaps and unrelated tracks", () => {
+  const clips = assemble([video, video, video, video, audio, audio])
+  const result = edit(clips, { action: "selection", ids: [clips[0].id, clips[2].id], ripple: true })
+  assert.deepEqual(result.clips.map((clip) => clip.start), [0, 6, 0, 6])
+})

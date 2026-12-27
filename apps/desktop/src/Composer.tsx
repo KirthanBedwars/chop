@@ -548,7 +548,7 @@ function LinkEntry({
                 ? "Paste link…"
                 : count
                   ? "Paste a link…"
-                  : "Add a link for inspiration"
+                  : window.chop.mobile ? "Paste link…" : "Add a link for inspiration"
             }
             spellCheck={false}
             value={value}
@@ -1354,7 +1354,7 @@ export function Composer({
                         <b>
                           Media{rows.length > 0 && <small>{rows.length}</small>}
                         </b>
-                        {!rows.length && <small>Add files or folders</small>}
+                        {!rows.length && <small>{window.chop.mobile ? "Add files" : "Add files or folders"}</small>}
                       </span>
                       <Icon icon={FileAddIcon} size={16} />
                     </button>

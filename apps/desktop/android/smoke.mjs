@@ -25,8 +25,11 @@ try {
       addEventListener("load", () => {
         const channel = new MessageChannel()
         channel.port1.onmessage = (event) => {
-          const { id, action, offset, data } = JSON.parse(event.data)
-          const result = action === "write" ? { value: offset + atob(data).length } : { error: "Unavailable in browser test" }
+          const { id, action, offset, data, clips } = JSON.parse(event.data)
+          let result = { error: "Unavailable in browser test" }
+          if (action === "write") result = { value: offset + atob(data).length }
+          if (action === "agent") result = { value: JSON.stringify({ message: "Added a title", operations: [{ title: "Sunset", start: 0, duration: 2 }] }) }
+          if (action === "export") { window.exportedClips = clips; result = { value: true } }
           channel.port1.postMessage(JSON.stringify({ id, ...result }))
         }
         dispatchEvent(new MessageEvent("message", { data: "workspace", ports: [channel.port2] }))
@@ -67,6 +70,25 @@ try {
       await expect(page.locator(".track-clip")).toHaveCount(2)
       await page.setViewportSize({ width: 800, height: 380 })
       await shot("landscape")
+      await page.setViewportSize({ width: 360, height: 740 })
+      await page.locator(".finish-edit").tap()
+      await page.getByLabel("Toggle sidebar").tap()
+      await page.locator("aside").getByText("New video", { exact: false }).first().tap()
+      await page.locator(".homebox .entry").click()
+      await page.keyboard.press("Control+a")
+      await page.keyboard.press("Backspace")
+      await page.locator('.homebox input[type=file]').setInputFiles("public/Orbit.mp4")
+      await page.locator(".homebox .send").tap()
+      await page.getByText("Saved locally.", { exact: false }).waitFor()
+      await page.locator(".chat .entry").click()
+      await page.keyboard.type("Add a title")
+      await page.locator(".chat .send").tap()
+      await page.getByText("Use API key", { exact: true }).tap()
+      await page.getByText("Apply 1 edit(s)").tap()
+      await page.frameLocator("iframe.composition").getByText("Sunset").waitFor()
+      await page.locator(".export").tap()
+      await page.locator("dialog").getByText("Done").tap()
+      expect(await page.evaluate(() => window.exportedClips.map((clip) => clip.kind))).toEqual(["video", "text"])
       expect(errors).toEqual([])
     } catch (error) {
       await shot("error")

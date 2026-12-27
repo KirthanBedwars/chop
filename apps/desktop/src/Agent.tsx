@@ -108,7 +108,7 @@ export function ProviderPicker({
   async function open(button: HTMLButtonElement, key?: string) {
     const options = key
       ? controls.find((item) => item.key === key)!.options
-      : controls.flatMap<MenuItem>((control, i) => [
+      : controls.filter((item) => !window.chop.mobile || item.key !== "effort").flatMap<MenuItem>((control, i) => [
           ...(i ? [{ label: "-" }] : []),
           { label: control.title, header: true },
           ...control.options,

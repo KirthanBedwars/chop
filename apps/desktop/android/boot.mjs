@@ -9,9 +9,11 @@ root.dataset.theme = root.dataset.appearance === "system"
 
 const requests = new Map()
 const connected = new Promise((resolve) => {
+  const timer = setTimeout(() => resolve(null), 30000)
   function connect(event) {
-    if (event.data !== "workspace" || !event.ports[0] || event.source) return
+    if (event.data !== "workspace" || !event.ports[0] || (event.source && event.source !== window)) return
     removeEventListener("message", connect)
+    clearTimeout(timer)
     const port = event.ports[0]
     port.onmessage = ({ data }) => {
       const { id, value, error } = JSON.parse(data)
@@ -25,8 +27,8 @@ const connected = new Promise((resolve) => {
   addEventListener("message", connect)
 })
 async function native(action, args = {}, id = crypto.randomUUID()) {
-  const port = await Promise.race([connected, new Promise((_, reject) =>
-    setTimeout(() => reject(Error("Android connection unavailable. Reopen the app.")), 8000))])
+  const port = await connected
+  if (!port) throw Error("Android connection unavailable. Reopen the app.")
   return new Promise((resolve, reject) => {
     requests.set(id, { resolve, reject })
     port.postMessage(JSON.stringify({ ...args, id, action }))

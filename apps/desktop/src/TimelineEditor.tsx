@@ -1,5 +1,4 @@
 import { actionFor, useBindings } from "./keybindings"
-import { mediaSource } from "./library"
 import {
   useEffect,
   useEffectEvent,
@@ -41,7 +40,7 @@ import { EditorDivider, useEditorLayout } from "./EditorDivider"
 import { FrameControls } from "./FrameControls"
 import { usePlayhead } from "./usePlayhead"
 import { Icon } from "./Icon"
-import { allMessages, type Video } from "./library"
+import { allMessages, mediaSource, type Video } from "./library"
 import type { Clip, Operation, Timeline } from "./Review"
 import { EffectsTools, CaptionTools, Waveform } from "./ClipTools"
 import "./timeline.css"
@@ -1047,6 +1046,8 @@ export function TimelineEditor({
             <span>
               {stamp(draft.start)} – {stamp(end(draft))} · Track {draft.track}
             </span>
+          ) : window.chop.mobile ? (
+            <span>Drag to move · Trim at either edge</span>
           ) : (
             <span>
               ⇧ Click to select more · Drag to move · Trim at either edge · ⌥←

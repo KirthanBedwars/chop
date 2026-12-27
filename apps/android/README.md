@@ -2,6 +2,8 @@
 
 An independent [AGPL-3.0](../../LICENSE) adaptation of [Chop](https://github.com/ReedG20/chop). Not an official build. Requires Android 8+ and an up-to-date Android System WebView. The Kotlin launcher packages the original React workspace locally instead of running Electron. Kotlin and Media3 handle document picking, source storage, encoding and saving. The previous Java editor remains available from Settings for older projects.
 
+The workspace uses `dev.spliceleaf.workspace` so the older `dev.spliceleaf.editor` APK can remain installed with its drafts even when CI signatures differ. App data is not shared between the packages. The previous editor in Settings only accesses drafts created within this installation.
+
 ## Editing
 
 - Open the sample project, or start a video, attach local media and press Send. A blank prompt builds the initial timeline offline. With a prompt, choose local-only, API or Termux. Project metadata, editing history and unsent drafts stay in the private WebView profile. Imported sources are copied into app storage. Uninstalling or clearing data deletes these. Deleting projects does not currently reclaim source files.

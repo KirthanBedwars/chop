@@ -98,10 +98,14 @@ export function edit(original, change, assets) {
   } else if (change.action === "selection") {
     const removed = clips.filter((item) => change.ids.includes(item.id))
     clips = clips.filter((item) => !change.ids.includes(item.id))
-    if (change.ripple && removed.length) {
-      const start = Math.min(...removed.map((item) => item.start))
-      const until = duration(removed)
-      for (const item of clips) if (item.start >= until) item.start -= until - start
+    if (change.ripple) for (const item of clips) {
+      const ranges = removed.filter((cut) => cut.track === item.track && end(cut) <= item.start)
+        .sort((left, right) => left.start - right.start)
+      let until = 0
+      for (const cut of ranges) {
+        item.start -= Math.max(0, end(cut) - Math.max(until, cut.start))
+        until = Math.max(until, end(cut))
+      }
     }
   } else if (!target) throw Error("Select a clip first")
   else switch (change.action) {
@@ -136,6 +140,12 @@ export function edit(original, change, assets) {
       break
     }
     default:
+      if (change.all && typeof change.text === "string" && target.kind === "text") {
+        for (const item of clips.filter((item) => item.text === target.text)) {
+          item.text = change.text
+          item.name = change.text.slice(0, 60)
+        }
+      }
       for (const key of ["start", "duration", "offset", "track", "text", "position"]) if (key in change) target[key] = change[key]
       target.sourceIn = target.offset
       if (target.text !== null) target.name = target.text.slice(0, 60)

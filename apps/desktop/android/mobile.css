@@ -4,7 +4,7 @@ header > button:first-child { margin-left: 8px }
 header nav { margin-left: calc(var(--sidebar-width) - 42px) }
 main:has(.workspace):not(.closed) .window-title { margin-left: calc(var(--sidebar-width) - 36px) }
 .mark { background: url("./leaf.svg") center/contain no-repeat }
-.mark span, .ref-action, .ideas-trigger, kbd { display: none !important }
+.mark span, .ref-action[aria-label*="folder"], .ref-action[aria-label="Add media from link"], .ideas-trigger, kbd { display: none !important }
 .entry, input, textarea { user-select: text }
 .android-menu {
   margin: auto; max-width: min(92vw, 420px); width: 100%; max-height: 80dvh;
@@ -38,12 +38,23 @@ main:has(.workspace):not(.closed) .window-title { margin-left: calc(var(--sideba
   .workspace { flex-direction: column-reverse; gap: 5px }
   .workspace > [role=separator], .timeline-work > [role=separator] { display: none }
   .workspace .chat { width: 100% !important; max-width: none; min-width: 0; --chat-inset: 9px; flex: 1; padding-top: 0 }
-  .workspace:not(.chat-only) .chat .messages { padding-top: 6px }
-  .workspace:not(.chat-only) { padding-top: 46px }
-  .workspace .preview { min-height: 0; flex: 0 1 46%; padding: 45px 9px 6px; gap: 3px }
+  .workspace:not(.chat-only) .chat .messages { padding-top: 46px; mask-image: linear-gradient(transparent, black 44px) }
+  .workspace .preview { min-height: 0; flex: 0 1 51%; padding: 45px 9px 6px; gap: 3px }
   .workspace .preview:has(.review-panel) { padding: 43px 9px 6px; gap: 3px }
   .workspace .preview:has(.speech) { flex-basis: 62% }
   .cut-tools small { display: none }
+  .cut-tools .open-timeline span { display: inline }
+  .cut-tools .open-timeline, .cut-tools .export { min-height: 32px; padding-inline: 13px; font-size: 13px }
+  .homebox .tools .agent-trigger, .homebox .summary-effort { display: none }
+  .homebox .tools .agent-summary { display: flex; gap: 4px; max-width: 100%; padding-inline: 4px }
+  .homebox .summary-model { overflow: hidden; text-overflow: ellipsis }
+  .homebox .bins { gap: 7px }
+  .homebox .bin-head .bin-add { padding: 7px; gap: 6px }
+  .homebox .bin-head .bin-add > svg:first-child { width: 30px; height: 30px }
+  .homebox .bin-add > svg:last-child { display: none }
+  .timeline-foot { font-size: 11px }
+  .timeline-foot span { white-space: normal }
+  .review-panel .notice { white-space: normal }
   .timeline-work { grid-template-columns: 100% !important; grid-template-rows: minmax(0, 56fr) minmax(0, 44fr); gap: 5px }
   .timeline-heading h2 { font-size: 13px }
   .timeline-tools { padding-inline: 4px }
@@ -61,4 +72,9 @@ main:has(.workspace):not(.closed) .window-title { margin-left: calc(var(--sideba
   .timeline-work { grid-template-columns: minmax(0,1fr) 210px !important; grid-template-rows: 100% }
   .timeline-work > [role=separator] { display: none }
   .guide { grid-template-columns: 35% 65%; grid-template-rows: 100% }
+}
+@media (max-width: 759px) and (max-height: 540px) {
+  .workspace:not(.chat-only) .preview { flex: 1 }
+  .workspace:not(.chat-only):not(:has(.entry:focus)) .chat { display: none }
+  .timeline-work { grid-template-columns: minmax(0,1fr) minmax(135px, 40%) !important }
 }
