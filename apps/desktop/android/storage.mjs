@@ -175,6 +175,7 @@ export function library(native) {
     },
     variation: (id) => write((data) => {
       const record = structuredClone(data.records[id])
+      delete record.receipt
       record.video.id = uuid()
       record.video.title += " · Variation"
       record.video.time = Date.now()

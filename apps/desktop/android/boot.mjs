@@ -16,8 +16,9 @@ const connected = new Promise((resolve) => {
     clearTimeout(timer)
     const port = event.ports[0]
     port.onmessage = ({ data }) => {
-      const { id, value, error } = JSON.parse(data)
+      const { id, value, error, percent } = JSON.parse(data)
       const pending = requests.get(id)
+      if (Number.isFinite(percent)) return pending?.onProgress?.(percent)
       requests.delete(id)
       if (error) pending?.reject(new Error(error))
       else pending?.resolve(value)
@@ -26,11 +27,11 @@ const connected = new Promise((resolve) => {
   }
   addEventListener("message", connect)
 })
-async function native(action, args = {}, id = crypto.randomUUID()) {
+async function native(action, args = {}, id = crypto.randomUUID(), onProgress) {
   const port = await connected
   if (!port) throw Error("Android connection unavailable. Reopen the app.")
   return new Promise((resolve, reject) => {
-    requests.set(id, { resolve, reject })
+    requests.set(id, { resolve, reject, onProgress })
     port.postMessage(JSON.stringify({ ...args, id, action }))
   })
 }

@@ -129,16 +129,30 @@ export function workspace(native) {
     }
   }
   let exporting
+  async function lastExport(id, action) {
+    const record = read(id)
+    if (!record?.receipt) return null
+    if (action) {
+      try { await native("openExport", { project: id, share: action === "reveal" }) }
+      catch { throw Error("Couldn’t open the saved file. Check that it still exists and you have a video player installed.") }
+    }
+    return { name: record.receipt.name, current: record.video.revision === record.receipt.revision }
+  }
   async function exportVideo(id) {
     if (exporting) throw Error("Finish the current export first.")
     const token = uuid()
+    const composition = movie(id)
+    const name = read(id).video.title.replace(/[\\/]/g, "-").replace(/\.(mp4|mov|webm)$/i, "") + ".mp4"
     exporting = { id, token }
-    const name = read(id).video.title + ".mp4"
     progress.send(id, { exporting: true, preparing: true })
     try {
-      await native("export", { ...movie(id), name }, token)
+      await native("export", { ...composition, project: id, name }, token, (percent) => {
+        progress.send(id, { exporting: true, percent })
+      })
+      await write((data) => {
+        if (data.records[id]) data.records[id].receipt = { name, revision: composition.revision }
+      })
       progress.send(id, { exporting: false, exported: name })
-      await menu([{ label: "Saved " + name, header: true }, { label: "Done", id: "done" }])
       return true
     } catch (error) {
       progress.send(id, { exporting: false, exportError: error.message })
@@ -217,7 +231,7 @@ export function workspace(native) {
     styleImage: async (id, name) => (await fetch(media(name))).arrayBuffer(),
     styleSuggestions: async (id, refresh) => refresh ? unavailable() : [],
     illustrate: unavailable, download: unavailable, folders: unavailable, downloadStorage: async () => [],
-    lastExport: async () => null, deliver: async () => false, suggestTitle: async () => false,
+    lastExport, deliver: async () => false, suggestTitle: async () => false,
     openLink: async () => false, output: async () => false, choose: async () => false,
     reveal: async () => "Android stores projects privately. Use Export to save a copy.",
     showProject: async () => "Open Project media to browse files on Android.",

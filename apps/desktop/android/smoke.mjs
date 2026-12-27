@@ -25,11 +25,17 @@ try {
       addEventListener("load", () => {
         const channel = new MessageChannel()
         channel.port1.onmessage = (event) => {
-          const { id, action, offset, data, clips } = JSON.parse(event.data)
+          const { id, action, offset, data, clips, share } = JSON.parse(event.data)
           let result = { error: "Unavailable in browser test" }
           if (action === "write") result = { value: offset + atob(data).length }
           if (action === "agent") result = { value: JSON.stringify({ message: "Added a title", operations: [{ title: "Sunset", start: 0, duration: 2 }] }) }
-          if (action === "export") { window.exportedClips = clips; result = { value: true } }
+          if (action === "export") {
+            window.exportedClips = clips
+            channel.port1.postMessage(JSON.stringify({ id, percent: 55 }))
+            setTimeout(() => channel.port1.postMessage(JSON.stringify({ id, value: true })), 750)
+            return
+          }
+          if (action === "openExport") { window.shared = share; result = { value: true } }
           channel.port1.postMessage(JSON.stringify({ id, ...result }))
         }
         dispatchEvent(new MessageEvent("message", { data: "workspace", ports: [channel.port2] }))
@@ -115,7 +121,11 @@ try {
       await page.getByText("Apply 1 edit(s)").tap()
       await page.frameLocator("iframe.composition").getByText("Sunset").waitFor()
       await page.locator(".export").tap()
-      await page.locator("dialog").getByText("Done").tap()
+      await expect(page.locator(".cut-tools")).toContainText("55%")
+      await page.locator(".receipt").getByText("Play file").tap()
+      await page.waitForFunction(() => window.shared === false)
+      await page.locator(".receipt").getByText("Share").tap()
+      await page.waitForFunction(() => window.shared === true)
       expect(await page.evaluate(() => window.exportedClips.map((clip) => clip.kind))).toEqual(["video", "text"])
       expect(errors).toEqual([])
     } catch (error) {

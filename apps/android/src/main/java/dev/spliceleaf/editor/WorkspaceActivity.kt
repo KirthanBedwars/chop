@@ -2,6 +2,7 @@ package dev.spliceleaf.editor
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -36,6 +37,9 @@ class WorkspaceActivity : Activity() {
     private var selection: ValueCallback<Array<Uri>>? = null
     private var saving: Pair<String, File>? = null
     private var rendering: Transformer? = null
+    private var renderId: String? = null
+    private var exportProject: String? = null
+    private val receipts by lazy { getSharedPreferences("exports", MODE_PRIVATE) }
     private val library by lazy { File(filesDir, "sources").apply { mkdirs() } }
 
     private fun source(name: String): File {
@@ -132,6 +136,33 @@ class WorkspaceActivity : Activity() {
         try { reply(id, task()) } catch (error: Exception) { reply(id, error = error.message ?: "Operation failed") }
     }
 
+    private fun monitor(id: String, transformer: Transformer) {
+        val holder = ProgressHolder()
+        var previous = -1
+        web.post(object : Runnable {
+            override fun run() {
+                if (isDestroyed || rendering !== transformer) return
+                if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE && previous != holder.progress) {
+                    previous = holder.progress
+                    port?.postMessage(WebMessage(JSONObject().put("id", id).put("percent", previous).toString()))
+                }
+                web.postDelayed(this, 350)
+            }
+        })
+    }
+
+    private fun openExport(project: String, share: Boolean) {
+        val uri = Uri.parse(receipts.getString(project, null) ?: error("Export this video again to open it."))
+        contentResolver.openFileDescriptor(uri, "r")?.close() ?: error("Saved video unavailable")
+        val intent = if (share) {
+            Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri).apply {
+                clipData = ClipData.newRawUri("Video", uri)
+            }
+        } else Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4")
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(if (share) Intent.createChooser(intent, "Share video") else intent)
+    }
+
     private fun handle(id: String, request: JSONObject) {
         when (request.getString("action")) {
             "legacy" -> { startActivity(Intent(this, EditorActivity::class.java)); reply(id) }
@@ -145,6 +176,10 @@ class WorkspaceActivity : Activity() {
                 file.length()
             }
             "discard" -> background(id) { source(request.getString("name")).delete() }
+            "openExport" -> {
+                openExport(request.getString("project"), request.optBoolean("share"))
+                reply(id, true)
+            }
             "subtitles" -> {
                 check(saving == null && rendering == null)
                 val file = File.createTempFile("subtitles", ".txt", cacheDir)
@@ -158,10 +193,19 @@ class WorkspaceActivity : Activity() {
                 file.delete()
                 val listener = object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, result: ExportResult) {
+                        if (renderId != id) return
+                        renderId = null
                         rendering = null
-                        if (!isDestroyed) save(id, file, request.getString("name"), "video/mp4")
+                        web.keepScreenOn = false
+                        if (!isDestroyed) {
+                            exportProject = request.getString("project")
+                            save(id, file, request.getString("name"), "video/mp4")
+                        }
                     }
                     override fun onError(composition: Composition, result: ExportResult, error: ExportException) {
+                        if (renderId != id) return
+                        renderId = null
+                        web.keepScreenOn = false
                         rendering = null
                         file.delete()
                         reply(id, error = "MP4 export failed: ${error.errorCodeName}")
@@ -171,10 +215,17 @@ class WorkspaceActivity : Activity() {
                     .addListener(listener).build()
                 transformer.start(composition, file.path)
                 rendering = transformer
+                renderId = id
+                web.keepScreenOn = true
+                monitor(id, transformer)
             }
             "cancel" -> {
+                if (request.getString("target") != renderId) return reply(id, false)
+                renderId = null
                 rendering?.cancel()
                 rendering = null
+                web.keepScreenOn = false
+                File(cacheDir, "render.mp4").delete()
                 reply(request.getString("target"), error = "Export cancelled")
                 reply(id)
             }
@@ -268,10 +319,16 @@ class WorkspaceActivity : Activity() {
         } else if (code == SAVE) {
             val (id, file) = saving ?: return
             val uri = data?.data
+            val project = exportProject
+            exportProject = null
             background(id) {
                 try {
-                    require(result == RESULT_OK && uri != null) { "Export cancelled" }
+                    require(result == RESULT_OK && uri != null && uri.scheme == "content") { "Export cancelled" }
                     Media.copy(contentResolver, file, uri)
+                    if (project != null) {
+                        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                        receipts.edit().putString(project, uri.toString()).apply()
+                    }
                     true
                 } finally {
                     file.delete()

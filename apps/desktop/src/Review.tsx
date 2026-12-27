@@ -1038,11 +1038,11 @@ export function Review({
                 ? "Exported · " + receipt.name
                 : "Changed since export"}
             </small>
-            <button onClick={() => window.chop.lastExport(id, "play")}>
+            <button onClick={() => window.chop.lastExport(id, "play").catch((error) => warn(readable(error)))}>
               Play file
             </button>
-            <button onClick={() => window.chop.lastExport(id, "reveal")}>
-              Show in Finder
+            <button onClick={() => window.chop.lastExport(id, "reveal").catch((error) => warn(readable(error)))}>
+              {window.chop.mobile ? "Share" : "Show in Finder"}
             </button>
           </div>
         )}
