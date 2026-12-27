@@ -911,11 +911,12 @@ export function Review({
             <button
               title="Full screen"
               data-command="Full screen"
-              onClick={() =>
-                document.fullscreenElement
-                  ? document.exitFullscreen()
-                  : frame.current?.closest(".preview")?.requestFullscreen()
-              }
+              onClick={() => {
+                const preview = frame.current?.closest(".preview")
+                if (window.chop.mobile) preview?.classList.toggle("android-expanded")
+                else if (document.fullscreenElement) void document.exitFullscreen()
+                else void preview?.requestFullscreen()
+              }}
             >
               <Icon icon={FullScreenIcon} size={15} strokeWidth={2} />
             </button>

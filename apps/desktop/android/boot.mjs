@@ -39,6 +39,8 @@ window.chop = workspace(native)
 window.workspaceBack = () => {
   const modal = document.querySelector("dialog[open]")
   if (modal) { modal.close(); return true }
+  const expanded = document.querySelector(".android-expanded")
+  if (expanded) { expanded.classList.remove("android-expanded"); return true }
   const sidebar = document.querySelector('main:not(.closed) [aria-label="Toggle sidebar"]')
   const back = document.querySelector('button[aria-label="Back"]:not(:disabled)')
   const button = document.querySelector(".guide-bar button, .finish-edit") || (innerWidth < 760 && sidebar) || back

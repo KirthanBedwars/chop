@@ -862,7 +862,8 @@ export function createPrompt(
       offset = end
     })
     m.mentions = mentions
-    if (!m.text.trim()) m.text = m.assets.map((a) => a.name).join(", ")
+    if (!m.text.trim() && !window.chop.mobile)
+      m.text = m.assets.map((a) => a.name).join(", ")
     busy = true
     const original = view.state.doc
     const focused = view.hasFocus()
