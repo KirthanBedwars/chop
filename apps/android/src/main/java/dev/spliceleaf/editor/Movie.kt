@@ -50,7 +50,7 @@ internal object Movie {
         val values = clip.optJSONObject("effects") ?: JSONObject()
         val position = clip.getJSONObject("position")
         val effects = mutableListOf<Effect>()
-        if (!layered) effects.add(Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT))
+        effects.add(Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT))
         val start = clip.number("start")
         val length = clip.number("duration")
         val keys = values.optJSONArray("keyframes")
@@ -112,25 +112,19 @@ internal object Movie {
 
     private class Layers(val tracks: List<List<JSONObject>>, val width: Int, val height: Int) : VideoCompositorSettings {
         private val hidden = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
-        private var sizes = emptyList<Size>()
-
-        override fun getOutputSize(inputSizes: List<Size>): Size {
-            sizes = inputSizes.toList()
-            return Size(width, height)
-        }
+        override fun getOutputSize(inputSizes: List<Size>) = Size(width, height)
 
         override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): StaticOverlaySettings {
             val time = presentationTimeUs / 1e6
             val clip = tracks[inputId].firstOrNull { it.getDouble("start") <= time && time < it.end() } ?: return hidden
             val position = clip.getJSONObject("position")
-            val size = sizes[inputId]
-            val scale = position.number("scale", 1f) * minOf(width.toFloat() / size.width, height.toFloat() / size.height)
+            val scale = position.number("scale", 1f)
             val horizontal = 2 * position.number("x") / width
             val vertical = -2 * position.number("y") / height
             val anchorX = horizontal.coerceIn(-1f, 1f)
             val anchorY = vertical.coerceIn(-1f, 1f)
-            val offsetX = (anchorX - horizontal) * width / (scale * size.width)
-            val offsetY = (anchorY - vertical) * height / (scale * size.height)
+            val offsetX = (anchorX - horizontal) / scale
+            val offsetY = (anchorY - vertical) / scale
             if (offsetX !in -1f..1f || offsetY !in -1f..1f) return hidden
             return StaticOverlaySettings.Builder().setScale(scale, scale).setBackgroundFrameAnchor(anchorX, anchorY)
                 .setOverlayFrameAnchor(offsetX, offsetY).build()

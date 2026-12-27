@@ -1,5 +1,7 @@
 package dev.spliceleaf.editor
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -57,14 +59,18 @@ class WorkspaceTest {
 
     @Test fun exportTimedLayerAndAudio() {
         val directory = context.cacheDir
-        for (name in listOf("Orbit.mp4", "Palette.png")) {
-            context.assets.open(name).use { input -> File(directory, name).outputStream().use { input.copyTo(it) } }
+        context.assets.open("Orbit.mp4").use { input -> File(directory, "Orbit.mp4").outputStream().use { input.copyTo(it) } }
+        val marker = Bitmap.createBitmap(160, 90, Bitmap.Config.ARGB_8888)
+        marker.eraseColor(Color.GREEN)
+        File(directory, "marker.png").outputStream().use {
+            assertTrue(marker.compress(Bitmap.CompressFormat.PNG, 100, it))
         }
+        marker.recycle()
         val request = JSONObject("""{
             "width": 480, "height": 270, "duration": 2, "clips": [
               {"track":0,"start":0,"duration":2,"offset":0,"kind":"video","media":"Orbit.mp4",
                "position":{"x":0,"y":0,"scale":1},"effects":{"fadeIn":0.25,"fadeOut":0.25}},
-              {"track":1,"start":0.5,"duration":1,"kind":"image","media":"Palette.png",
+              {"track":1,"start":0.5,"duration":1,"kind":"image","media":"marker.png",
                "position":{"x":0,"y":0,"scale":0.5}},
               {"track":2,"start":0.3,"duration":1.4,"kind":"text","text":"Test",
                "position":{"x":0,"y":60,"scale":1},"typography":{"size":36,"color":"#ffffff"}}
@@ -101,6 +107,17 @@ class WorkspaceTest {
             val middle = reader.getFrameAtTime(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST)!!
             assertEquals(480, middle.width)
             assertEquals(270, middle.height)
+            fun isGreen(pixel: Int) = Color.green(pixel) > 160 && Color.red(pixel) < 90 && Color.blue(pixel) < 90
+            assertTrue("Missing image overlay", isGreen(middle.getPixel(240, 135)))
+            assertFalse("Image overlay ignored scale", isGreen(middle.getPixel(40, 135)))
+            for (time in listOf(200_000L, 1_800_000L)) {
+                val frame = reader.getFrameAtTime(time, MediaMetadataRetriever.OPTION_CLOSEST)!!
+                assertFalse("Image present outside the clip at $time", isGreen(frame.getPixel(240, 135)))
+            }
+            assertTrue("Missing white title", (170..220).any { row -> (180..300).any { column ->
+                val pixel = middle.getPixel(column, row)
+                minOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel)) > 205
+            } })
         } finally { reader.release() }
     }
 }
